@@ -122,14 +122,14 @@ def test_unknown_email_gets_generic_reset_response(
 def test_password_reset_changes_password_and_invalidates_old_token(
     app, client, data
 ):
-    from app.routes import _password_reset_serializer
+    from app.routes import _password_reset_serializer, _reset_fingerprint
 
     with app.app_context():
         user = db.session.get(User, data["customer"])
 
         token = _password_reset_serializer().dumps({
             "user_id": user.id,
-            "password_hash": user.password_hash,
+            "fingerprint": _reset_fingerprint(user),
         })
 
     response = client.post(

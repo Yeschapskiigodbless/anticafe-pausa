@@ -123,7 +123,7 @@
             </div>
           </details>
 
-          {% if booking.status in ('pending', 'confirmed') and booking.starts_at > now_utc %}
+          {% if booking.status in ('pending', 'confirmed') and (booking.starts_at|as_utc) > now_utc %}
             <div class="account-booking-actions">
               <form method="post" action="{{ url_for('main.cancel_own_booking', booking_id=booking.id) }}" style="margin:0" onsubmit="return confirm('Отменить бронирование №{{ booking.id }}?')">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

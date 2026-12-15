@@ -14,11 +14,9 @@ csrf = CSRFProtect()
 def create_app(config_overrides: dict | None = None) -> Flask:
     app = Flask(__name__)
     app.config.update(
-        SECRET_KEY=os.getenv("FLASK_SECRET_KEY", "development-only-change-me"),
+        SECRET_KEY=os.getenv("FLASK_SECRET_KEY"),
         DEBUG=os.getenv("FLASK_DEBUG", "false").lower() == "true",
-        SQLALCHEMY_DATABASE_URI=os.getenv(
-            "DATABASE_URL", "sqlite:///anticafe_dev.db"
-        ),
+        SQLALCHEMY_DATABASE_URI=os.getenv("DATABASE_URL"),
         SQLALCHEMY_TRACK_MODIFICATIONS=False,
         SQLALCHEMY_ENGINE_OPTIONS={"pool_pre_ping": True},
         DATA_ENCRYPTION_KEY=os.getenv("DATA_ENCRYPTION_KEY", ""),
@@ -33,6 +31,11 @@ def create_app(config_overrides: dict | None = None) -> Flask:
     # Test overrides must be applied BEFORE SQLAlchemy initialization.
     if config_overrides:
         app.config.update(config_overrides)
+
+    if not app.config["SECRET_KEY"] or app.config["SECRET_KEY"] in {"development-only-change-me", "replace-with-a-long-random-secret"}:
+        raise RuntimeError("Set a unique FLASK_SECRET_KEY in .env")
+    if not app.config["SQLALCHEMY_DATABASE_URI"]:
+        raise RuntimeError("Set DATABASE_URL in .env")
 
     from app.extensions import db, migrate
 

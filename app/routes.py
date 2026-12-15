@@ -5,6 +5,7 @@ from email.message import EmailMessage
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from datetime import date, datetime, time, timezone, timedelta
 from decimal import Decimal
+import hashlib
 import hmac
 import secrets
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -75,6 +76,10 @@ def _password_reset_serializer():
     return URLSafeTimedSerializer(current_app.secret_key, salt=PASSWORD_RESET_SALT)
 
 
+def _reset_fingerprint(user):
+    return hmac.new(current_app.secret_key.encode("utf-8"), user.password_hash.encode("utf-8"), hashlib.sha256).hexdigest()
+
+
 def _send_password_reset_email(user, reset_url):
     host = os.getenv("SMTP_HOST", "").strip()
     sender = os.getenv("SMTP_FROM", "").strip() or os.getenv("SMTP_USER", "").strip()
@@ -114,6 +119,15 @@ def _send_password_reset_email(user, reset_url):
                 smtp.login(smtp_user, smtp_password)
             smtp.send_message(message)
 
+
+
+def _as_utc(value):
+    return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
+
+
+@bp.app_template_filter("as_utc")
+def _template_as_utc(value):
+    return _as_utc(value)
 
 
 def _venue_timezone():
@@ -338,8 +352,8 @@ def booking():
             end_time = time.fromisoformat(end_time_raw)
             if chosen_date < local_now.date():
                 errors.append("Нельзя выбрать дату в прошлом.")
-            if start_time.minute not in (0, 30) or end_time.minute not in (0, 30):
-                errors.append("Время выбирается с шагом 30 минут.")
+            if any(t.minute not in (0, 30) or t.second or t.microsecond or t.tzinfo is not None for t in (start_time, end_time)):
+                raise ValueError("Invalid time slot")
             if start_time >= end_time:
                 errors.append("Время окончания должно быть позже времени начала.")
             if start_time < time(10, 0) or end_time > time(23, 0):
@@ -387,14 +401,18 @@ def booking():
                     errors.append("Этот тариф сейчас отключён. Выбери действующий тариф.")
                 else:
                     tariff = locked_tariff
+                    if tariff.duration_minutes is not None and (end_utc - start_utc).total_seconds() != tariff.duration_minutes * 60:
+                        errors.append("Длительность тарифа изменилась. Выбери время заново.")
 
                 # Lock the resource row before checking the interval. Concurrent
                 # requests for the same resource are therefore processed serially.
                 locked_resource = db.session.execute(
-                    select(Resource).where(Resource.id == resource.id).with_for_update()
+                    select(Resource).where(Resource.id == resource.id).with_for_update().execution_options(populate_existing=True)
                 ).scalar_one_or_none()
                 if locked_resource is None or locked_resource.status != "available":
                     errors.append("Этот игровой ресурс сейчас недоступен для бронирования.")
+                elif guests_count > locked_resource.capacity_max:
+                    errors.append("Количество гостей превышает вместимость ресурса.")
                 else:
                     overlap = db.session.execute(
                         select(Booking.id).where(
@@ -487,7 +505,7 @@ def forgot_password():
             if user is not None and user.is_active:
                 token = _password_reset_serializer().dumps({
                     "user_id": user.id,
-                    "password_hash": user.password_hash,
+                    "fingerprint": _reset_fingerprint(user),
                 })
                 reset_url = url_for("main.reset_password", token=token, _external=True)
                 try:
@@ -532,13 +550,13 @@ def reset_password(token):
         ttl = int(os.getenv("PASSWORD_RESET_TOKEN_TTL", str(PASSWORD_RESET_DEFAULT_TTL)))
         payload = _password_reset_serializer().loads(token, max_age=ttl)
         user_id = int(payload.get("user_id"))
-        token_password_hash = payload.get("password_hash")
+        fingerprint = payload.get("fingerprint")
     except (BadSignature, SignatureExpired, ValueError, TypeError, AttributeError):
         flash("Ссылка восстановления недействительна или устарела. Запроси новую.", "error")
         return redirect(url_for("main.forgot_password"))
 
-    user = db.session.get(User, user_id)
-    if user is None or not user.is_active or user.password_hash != token_password_hash:
+    user = db.session.execute(select(User).where(User.id == user_id).with_for_update()).scalar_one_or_none()
+    if user is None or not user.is_active or not isinstance(fingerprint, str) or not hmac.compare_digest(_reset_fingerprint(user), fingerprint):
         flash("Ссылка восстановления уже использована или недействительна. Запроси новую.", "error")
         return redirect(url_for("main.forgot_password"))
 
@@ -594,7 +612,7 @@ def cancel_own_booking(booking_id):
             flash("Это бронирование уже нельзя отменить.", "error")
             return redirect(url_for("main.account"))
         now_utc = datetime.now(timezone.utc)
-        if booking.starts_at <= now_utc:
+        if _as_utc(booking.starts_at) <= now_utc:
             flash("Начавшееся бронирование нельзя отменить через личный кабинет.", "error")
             return redirect(url_for("main.account"))
 
@@ -687,11 +705,11 @@ def account():
     now_utc = datetime.now(timezone.utc)
     bookings = [
         booking for booking in all_bookings
-        if booking.status in ACTIVE_BOOKING_STATUSES and booking.ends_at >= now_utc
+        if booking.status in ACTIVE_BOOKING_STATUSES and _as_utc(booking.ends_at) >= now_utc
     ]
     history_bookings = [
         booking for booking in all_bookings
-        if not (booking.status in ACTIVE_BOOKING_STATUSES and booking.ends_at >= now_utc)
+        if not (booking.status in ACTIVE_BOOKING_STATUSES and _as_utc(booking.ends_at) >= now_utc)
     ]
     bookings.sort(key=lambda item: item.starts_at)
     history_bookings.sort(key=lambda item: item.starts_at, reverse=True)
