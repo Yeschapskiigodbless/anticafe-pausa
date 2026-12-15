@@ -37,7 +37,7 @@ class Booking(db.Model):
         db.CheckConstraint('ends_at > starts_at', name='ck_bookings_valid_interval'),
         db.CheckConstraint('guests_count > 0', name='ck_bookings_positive_guests'),
         db.CheckConstraint('tariff_price_snapshot >= 0', name='ck_bookings_nonnegative_price'),
-        db.CheckConstraint("status IN ('pending', 'confirmed', 'completed', 'cancelled')", name='ck_bookings_valid_status'),
+        db.CheckConstraint("status IN ('pending', 'confirmed', 'completed', 'cancelled', 'rejected')", name='ck_bookings_valid_status'),
         db.Index("ix_bookings_resource_interval_status", "resource_id", "starts_at", "ends_at", "status"),
     )
 

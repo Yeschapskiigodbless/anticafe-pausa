@@ -1,4 +1,4 @@
-﻿from datetime import datetime, time, timezone
+from datetime import datetime, time, timezone
 from zoneinfo import ZoneInfo
 
 from app.extensions import db
@@ -204,3 +204,45 @@ def test_employee_can_confirm_booking_and_audit_is_written(
             entity_id=booking_id,
         ).one()
         assert event.details["to"] == "confirmed"
+
+
+def test_employee_can_reject_booking_and_audit_is_written(
+    app, client, data
+):
+    with app.app_context():
+        resource = db.session.get(Resource, data["xbox"])
+        tariff = db.session.get(Tariff, data["first"])
+
+        booking = Booking(
+            resource_id=resource.id,
+            resource_name_snapshot=resource.name,
+            starts_at=datetime(2030, 1, 1, 9, tzinfo=timezone.utc),
+            ends_at=datetime(2030, 1, 1, 10, tzinfo=timezone.utc),
+            guest_name_encrypted=b"test",
+            guests_count=1,
+            tariff_code=tariff.code,
+            tariff_name_snapshot=tariff.name,
+            tariff_price_snapshot=tariff.price_rub,
+            tariff_duration_snapshot=60,
+            status="pending",
+        )
+        db.session.add(booking)
+        db.session.commit()
+        booking_id = booking.id
+
+    login_as(client, data["employee"])
+
+    response = client.post(
+        f"/staff/bookings/{booking_id}/reject"
+    )
+    assert response.status_code == 302
+
+    with app.app_context():
+        booking = db.session.get(Booking, booking_id)
+        assert booking.status == "rejected"
+
+        event = db.session.query(AuditLog).filter_by(
+            action="BOOKING_REJECTED",
+            entity_id=booking_id,
+        ).one()
+        assert event.details["to"] == "rejected"
