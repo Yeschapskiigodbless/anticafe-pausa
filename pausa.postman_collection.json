@@ -1,0 +1,103 @@
+{
+  "info": {
+    "name": "Пауза — проверки безопасности",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:5000"
+    }
+  ],
+  "item": [
+    {
+      "name": "Главная",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Каталог",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/catalog",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Гость: служебная страница",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/staff",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 302\", function () { pm.response.to.have.status(302); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "CSRF: вход без токена",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/login",
+        "header": [],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "email",
+              "value": "test@example.test"
+            },
+            {
+              "key": "password",
+              "value": "wrong"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

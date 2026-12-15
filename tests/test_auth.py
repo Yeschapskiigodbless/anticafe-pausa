@@ -1,6 +1,6 @@
-﻿import re
+import re
 
-from werkzeug.security import check_password_hash
+from app.passwords import check_password_hash
 
 from app.extensions import db
 from app.models import User, AuditLog
@@ -30,6 +30,7 @@ def test_registration_creates_customer_with_encrypted_phone(
         assert user.phone_encrypted is not None
         assert user.phone_encrypted != b"+79990000000"
         assert decrypt_text(user.phone_encrypted) == "+79990000000"
+        assert user.password_hash.startswith("$argon2id$")
         assert check_password_hash(
             user.password_hash, "NewPassword123!"
         )
@@ -146,6 +147,7 @@ def test_password_reset_changes_password_and_invalidates_old_token(
     with app.app_context():
         user = db.session.get(User, data["customer"])
 
+        assert user.password_hash.startswith("$argon2id$")
         assert check_password_hash(
             user.password_hash, "UpdatedPassword123!"
         )

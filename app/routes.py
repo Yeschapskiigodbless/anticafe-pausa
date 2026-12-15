@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from flask import Blueprint, current_app, flash, redirect, render_template, request, session, url_for
 from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
-from werkzeug.security import check_password_hash, generate_password_hash
+from app.passwords import check_password_hash, generate_password_hash, needs_rehash
 
 from app.extensions import db
 from app.auth_limits import limit_auth
@@ -216,6 +216,19 @@ def login():
         if user is None or not user.is_active or not check_password_hash(user.password_hash, password):
             flash("Неверный email или пароль.", "error")
             return render_template("login.html", page_title="Вход"), 401
+
+        if needs_rehash(user.password_hash):
+            # Compare-and-swap prevents overwriting a concurrent password reset.
+            from sqlalchemy import update
+            old_hash = user.password_hash
+            result = db.session.execute(update(User).where(
+                User.id == user.id, User.password_hash == old_hash,
+                User.is_active.is_(True),
+            ).values(password_hash=generate_password_hash(password)))
+            if result.rowcount != 1:
+                db.session.rollback()
+                return render_template("login.html", page_title="Вход"), 401
+            db.session.commit()
 
         session.clear()
         session["user_id"] = user.id
