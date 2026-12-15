@@ -10,14 +10,27 @@
   }
 
   const menuToggle = document.getElementById('menuToggle');
-  const mainNav = document.getElementById('mainNav');
-  if (menuToggle && mainNav) {
+  const header = document.querySelector('.site-header');
+  if (menuToggle && header) {
+    header.classList.add('menu-ready');
+    const closeMenu = () => {
+      header.classList.remove('menu-open');
+      menuToggle.setAttribute('aria-expanded', 'false');
+      menuToggle.setAttribute('aria-label', 'Открыть меню');
+    };
     menuToggle.addEventListener('click', () => {
-      const opened = mainNav.classList.toggle('menu-open');
+      const opened = header.classList.toggle('menu-open');
       menuToggle.setAttribute('aria-expanded', String(opened));
+      menuToggle.setAttribute('aria-label', opened ? 'Закрыть меню' : 'Открыть меню');
     });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && header.classList.contains('menu-open')) {
+        closeMenu();
+        menuToggle.focus();
+      }
+    });
+    window.matchMedia('(max-width: 1000px)').addEventListener('change', closeMenu);
   }
-  });
 
   document.querySelectorAll('[data-demo-action]').forEach((button) => {
     button.addEventListener('click', () => showToast('Действие пока демонстрационное. Учёт времени подключим к PostgreSQL на следующем этапе.'));
@@ -43,9 +56,13 @@
   }
 
   filterButtons.forEach((button) => {
+    button.setAttribute('aria-pressed', String(button.classList.contains('active')));
     button.addEventListener('click', () => {
       activeFilter = button.dataset.filter;
-      filterButtons.forEach((item) => item.classList.toggle('active', item === button));
+      filterButtons.forEach((item) => {
+        item.classList.toggle('active', item === button);
+        item.setAttribute('aria-pressed', String(item === button));
+      });
       filterCatalog();
     });
   });

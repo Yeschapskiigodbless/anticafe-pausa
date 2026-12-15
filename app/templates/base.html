@@ -5,24 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Антикафе — пространство для отдыха, игр и встреч.">
   <title>{{ page_title }} · Пауза</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
+  <a class="skip-link" href="#mainContent">К основному содержанию</a>
   <div class="topline"><span class="topline-dot"></span> Пространство для отдыха, игр и встреч <span class="topline-right">Ежедневно · 10:00–23:00</span></div>
   <header class="site-header">
     <a class="brand" href="{{ url_for('main.index') }}" aria-label="Пауза — главная">
       <span class="brand-mark">п.</span><span>пауза<span class="brand-period">.</span><small>АНТИКАФЕ</small></span>
     </a>
-    <button class="menu-toggle" id="menuToggle" aria-label="Открыть меню" aria-expanded="false">☰</button>
-    <nav class="main-nav" id="mainNav">
+    <button class="menu-toggle" id="menuToggle" type="button" aria-controls="mainNav headerActions" aria-label="Открыть меню" aria-expanded="false">☰</button>
+    <nav class="main-nav" id="mainNav" aria-label="Основная навигация">
       <a class="{{ 'active' if request.endpoint == 'main.index' else '' }}" href="{{ url_for('main.index') }}">Главная</a>
       <a class="{{ 'active' if request.endpoint == 'main.catalog' else '' }}" href="{{ url_for('main.catalog') }}">Игры и приставки</a>
       <a class="{{ 'active' if request.endpoint == 'main.tariffs' else '' }}" href="{{ url_for('main.tariffs') }}">Тарифы</a>
     </nav>
-    <div class="header-actions">
+    <div class="header-actions" id="headerActions">
       {% if session.get('user_id') %}
         {% if session.get('user_role') in ('employee', 'admin') %}<a class="login-link" href="{{ url_for('main.staff') }}">Панель</a>{% endif %}
         <form method="post" action="{{ url_for('main.logout') }}" style="display:inline;margin:0">
@@ -37,9 +36,9 @@
     </div>
   </header>
 
-  <main>
+  <main id="mainContent" tabindex="-1">
     {% with messages = get_flashed_messages(with_categories=true) %}
-      {% if messages %}<div class="wrap flash-stack">{% for category, message in messages %}<div class="flash flash-{{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+      {% if messages %}<div class="wrap flash-stack">{% for category, message in messages %}<div class="flash flash-{{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</div>{% endfor %}</div>{% endif %}
     {% endwith %}
     {% block content %}{% endblock %}
   </main>
