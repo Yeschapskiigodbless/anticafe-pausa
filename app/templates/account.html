@@ -1,0 +1,207 @@
+{% extends 'base.html' %}
+{% block content %}
+<style>
+  .account-layout { display: grid; gap: 22px; }
+  .account-panel { background: var(--surface, #fff); border: 1px solid var(--line, #e8e4df); border-radius: 18px; padding: 24px; }
+  .account-panel h2 { margin-top: 0; }
+  .account-profile-grid, .booking-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; }
+  .account-fact { min-width: 0; padding: 12px 14px; border-radius: 12px; background: var(--surface-soft, #f7f5f2); }
+  .account-fact small { display: block; margin-bottom: 5px; color: var(--muted, #777); }
+  .account-fact strong { overflow-wrap: anywhere; }
+  .account-booking-card { margin: 14px 0; padding: 20px; border: 1px solid var(--line, #e8e4df); border-radius: 16px; background: var(--surface, #fff); }
+  .account-booking-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap; }
+  .account-booking-head h3 { margin: 0 0 6px; }
+  .booking-status { display: inline-flex; align-items: center; padding: 7px 11px; border-radius: 999px; font-size: .82rem; font-weight: 700; }
+  .booking-status-pending { color: #805500; background: #fff2cf; }
+  .booking-status-confirmed { color: #145b36; background: #dcf5e6; }
+  .booking-status-completed { color: #31547f; background: #e5efff; }
+  .booking-status-cancelled, .booking-status-rejected { color: #8a3333; background: #fde7e7; }
+  .account-booking-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+  .account-details { margin-top: 14px; }
+  .account-details summary { cursor: pointer; font-weight: 700; }
+  .account-empty { padding: 20px; border: 1px dashed var(--line, #d8d3cc); border-radius: 14px; color: var(--muted, #777); }
+  @media (max-width: 640px) { .account-profile-grid, .booking-facts { grid-template-columns: 1fr; } .account-panel, .account-booking-card { padding: 17px; } }
+</style>
+
+<section class="page-hero wrap">
+  <div class="eyebrow"><span class="eyebrow-line"></span> МОЙ АККАУНТ</div>
+  <h1>Твоя <em>пауза.</em></h1>
+  <p>Управляй профилем, предстоящими бронированиями и историей посещений.</p>
+</section>
+
+<section class="section wrap account-layout">
+  <div class="account-panel">
+    <div class="section-heading">
+      <div>
+        <div class="eyebrow">МОЙ АККАУНТ</div>
+        <h2>{{ user.name }}</h2>
+      </div>
+      <span class="booking-status {{ 'booking-status-confirmed' if user.is_active else 'booking-status-cancelled' }}">
+        {{ 'Активен' if user.is_active else 'Неактивен' }}
+      </span>
+    </div>
+    <div class="account-profile-grid">
+      <div class="account-fact"><small>Email</small><strong>{{ user.email }}</strong></div>
+      <div class="account-fact"><small>Статус аккаунта</small><strong>{{ 'Активен' if user.is_active else 'Неактивен' }}</strong></div>
+    </div>
+
+    <div style="margin-top:24px">
+      <div class="eyebrow">НАСТРОЙКИ</div>
+      <h3>Редактирование профиля</h3>
+      <form method="post" action="{{ url_for('main.update_account_profile') }}" class="demo-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label>Имя
+          <input type="text" name="name" value="{{ user.name }}" maxlength="80" required autocomplete="name">
+        </label>
+        <label>Новый номер телефона
+          <input type="tel" name="phone" maxlength="32" placeholder="Например, +7 900 000-00-00" autocomplete="tel">
+        </label>
+        <p class="form-demo-hint">Оставь поле телефона пустым, если не нужно менять сохранённый номер. Введённый номер будет зашифрован перед сохранением.</p>
+        <button class="button" type="submit">Сохранить профиль <span>↗</span></button>
+      </form>
+    </div>
+  </div>
+
+  <section>
+    <div class="section-heading">
+      <div>
+        <div class="eyebrow">ПРЕДСТОЯЩИЕ ПОСЕЩЕНИЯ</div>
+        <h2>Мои <em>бронирования</em></h2>
+      </div>
+      <a class="button" href="{{ url_for('main.booking') }}">Новое бронирование <span>↗</span></a>
+    </div>
+
+    {% if bookings %}
+      {% for booking in bookings %}
+        <article class="account-booking-card">
+          <div class="account-booking-head">
+            <div>
+              <h3>{{ booking.resource_name_snapshot }}</h3>
+              <small>Бронирование №{{ booking.id }}</small>
+            </div>
+            {% if booking.status == 'pending' %}
+              <span class="booking-status booking-status-pending">Ожидает подтверждения</span>
+            {% elif booking.status == 'confirmed' %}
+              <span class="booking-status booking-status-confirmed">Подтверждено</span>
+            {% elif booking.status == 'completed' %}
+              <span class="booking-status booking-status-completed">Завершено</span>
+            {% elif booking.status == 'cancelled' %}
+              <span class="booking-status booking-status-cancelled">Отменено</span>
+            {% elif booking.status == 'rejected' %}
+              <span class="booking-status booking-status-rejected">Отклонено</span>
+            {% else %}
+              <span class="booking-status">{{ booking.status }}</span>
+            {% endif %}
+          </div>
+
+          <div class="booking-facts" style="margin-top:16px">
+            <div class="account-fact"><small>Дата и время</small><strong>{{ booking.starts_at.strftime('%d.%m.%Y %H:%M') }} — {{ booking.ends_at.strftime('%H:%M') }}</strong></div>
+            <div class="account-fact"><small>Гостей</small><strong>{{ booking.guests_count }}</strong></div>
+            <div class="account-fact"><small>Тариф</small><strong>{{ booking.tariff_name_snapshot }}</strong></div>
+            <div class="account-fact"><small>Стоимость</small><strong>{{ '%.2f'|format(booking.tariff_price_snapshot) }} ₽</strong></div>
+          </div>
+
+          <details class="account-details">
+            <summary>Подробности бронирования</summary>
+            <div class="booking-facts" style="margin-top:12px">
+              <div class="account-fact"><small>Номер заявки</small><strong>#{{ booking.id }}</strong></div>
+              <div class="account-fact"><small>Продолжительность</small><strong>{{ ((booking.ends_at - booking.starts_at).total_seconds() / 3600)|round(2) }} ч</strong></div>
+              {% set created_value = none %}
+              {% if booking.created_at is defined and booking.created_at %}
+                {% set created_value = booking.created_at %}
+              {% elif booking.created_on is defined and booking.created_on %}
+                {% set created_value = booking.created_on %}
+              {% elif booking.created is defined and booking.created %}
+                {% set created_value = booking.created %}
+              {% elif booking.inserted_at is defined and booking.inserted_at %}
+                {% set created_value = booking.inserted_at %}
+              {% endif %}
+              {% if created_value %}
+                <div class="account-fact"><small>Заявка создана</small><strong>{{ created_value.strftime('%d.%m.%Y %H:%M') if created_value.strftime is defined else created_value }}</strong></div>
+              {% endif %}
+              <div class="account-fact"><small>Текущий статус</small><strong>{{ booking.status }}</strong></div>
+            </div>
+          </details>
+
+          {% if booking.status in ('pending', 'confirmed') and booking.starts_at > now_utc %}
+            <div class="account-booking-actions">
+              <form method="post" action="{{ url_for('main.cancel_own_booking', booking_id=booking.id) }}" style="margin:0" onsubmit="return confirm('Отменить бронирование №{{ booking.id }}?')">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="mini-button" type="submit">Отменить бронирование</button>
+              </form>
+            </div>
+          {% endif %}
+        </article>
+      {% endfor %}
+    {% else %}
+      <div class="account-empty">Предстоящих бронирований нет. Можно выбрать ресурс и запланировать новое посещение.</div>
+    {% endif %}
+  </section>
+
+  <section>
+    <div class="section-heading">
+      <div>
+        <div class="eyebrow">ПРОШЛЫЕ ПОСЕЩЕНИЯ</div>
+        <h2>История <em>бронирований</em></h2>
+      </div>
+    </div>
+
+    {% if history_bookings %}
+      {% for booking in history_bookings %}
+        <article class="account-booking-card">
+          <div class="account-booking-head">
+            <div>
+              <h3>{{ booking.resource_name_snapshot }}</h3>
+              <small>Бронирование №{{ booking.id }}</small>
+            </div>
+            {% if booking.status == 'completed' %}
+              <span class="booking-status booking-status-completed">Завершено</span>
+            {% elif booking.status == 'cancelled' %}
+              <span class="booking-status booking-status-cancelled">Отменено</span>
+            {% elif booking.status == 'rejected' %}
+              <span class="booking-status booking-status-rejected">Отклонено</span>
+            {% elif booking.status == 'confirmed' %}
+              <span class="booking-status booking-status-confirmed">Подтверждено · время прошло</span>
+            {% elif booking.status == 'pending' %}
+              <span class="booking-status booking-status-pending">Ожидание · время прошло</span>
+            {% else %}
+              <span class="booking-status">{{ booking.status }}</span>
+            {% endif %}
+          </div>
+
+          <div class="booking-facts" style="margin-top:16px">
+            <div class="account-fact"><small>Дата и время</small><strong>{{ booking.starts_at.strftime('%d.%m.%Y %H:%M') }} — {{ booking.ends_at.strftime('%H:%M') }}</strong></div>
+            <div class="account-fact"><small>Гостей</small><strong>{{ booking.guests_count }}</strong></div>
+            <div class="account-fact"><small>Тариф</small><strong>{{ booking.tariff_name_snapshot }}</strong></div>
+            <div class="account-fact"><small>Стоимость</small><strong>{{ '%.2f'|format(booking.tariff_price_snapshot) }} ₽</strong></div>
+          </div>
+
+          <details class="account-details">
+            <summary>Подробности бронирования</summary>
+            <div class="booking-facts" style="margin-top:12px">
+              <div class="account-fact"><small>Номер заявки</small><strong>#{{ booking.id }}</strong></div>
+              <div class="account-fact"><small>Продолжительность</small><strong>{{ ((booking.ends_at - booking.starts_at).total_seconds() / 3600)|round(2) }} ч</strong></div>
+              {% set created_value = none %}
+              {% if booking.created_at is defined and booking.created_at %}
+                {% set created_value = booking.created_at %}
+              {% elif booking.created_on is defined and booking.created_on %}
+                {% set created_value = booking.created_on %}
+              {% elif booking.created is defined and booking.created %}
+                {% set created_value = booking.created %}
+              {% elif booking.inserted_at is defined and booking.inserted_at %}
+                {% set created_value = booking.inserted_at %}
+              {% endif %}
+              {% if created_value %}
+                <div class="account-fact"><small>Заявка создана</small><strong>{{ created_value.strftime('%d.%m.%Y %H:%M') if created_value.strftime is defined else created_value }}</strong></div>
+              {% endif %}
+              <div class="account-fact"><small>Текущий статус</small><strong>{{ booking.status }}</strong></div>
+            </div>
+          </details>
+        </article>
+      {% endfor %}
+    {% else %}
+      <div class="account-empty">История посещений пока пуста.</div>
+    {% endif %}
+  </section>
+</section>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="page-hero wrap"><div class="eyebrow"><span class="eyebrow-line"></span> ВЫБИРАЙ СВОЁ</div><h1>Игры и <em>приставки.</em></h1><p>Подобрали занятия для спокойного вечера, дружеского турнира или большой компании.</p></section>
+<section class="wrap catalog-section">
+  <div class="catalog-toolbar"><div class="filter-tabs" role="group" aria-label="Фильтр каталога"><button class="filter-button active" data-filter="Все">Всё</button><button class="filter-button" data-filter="Приставки">Приставки</button><button class="filter-button" data-filter="Настольные игры">Настольные игры</button></div><label class="search-box"><span>⌕</span><input id="catalogSearch" type="search" placeholder="Найти игру или приставку" aria-label="Поиск по каталогу"></label></div>
+  <div class="resource-grid" id="resourceGrid">
+    {% for item in resources %}
+    <article class="resource-card" data-kind="{{ item.kind }}" data-name="{{ item.name|lower }}" data-description="{{ item.description|lower }}">
+      <div class="resource-art art-{{ loop.index }}"><span class="resource-tag">{{ item.tag }}</span><span class="resource-symbol">{{ item.symbol }}</span><span class="resource-index">0{{ loop.index }}</span></div>
+      <div class="resource-content"><div class="resource-kind">{{ item.kind }}</div><h3>{{ item.name }}</h3><p>{{ item.description }}</p><div class="resource-footer"><span class="resource-capacity">{{ item.capacity }}</span><span class="resource-status {{ 'status-busy' if item.status != 'Свободна' else '' }}"><i></i>{{ item.status }}</span></div></div>
+      <a class="resource-link" href="{{ url_for('main.booking', resource=item.name) }}">Забронировать <span>↗</span></a>
+    </article>
+    {% endfor %}
+  </div>
+  <div class="empty-state" id="emptyState" hidden>Ничего не найдено. Попробуй изменить запрос.</div>
+  <p class="demo-note">Доступность в этом макете демонстрационная. Проверка реальных свободных интервалов появится после подключения базы данных.</p>
+</section>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="hero wrap">
+  <div class="hero-copy">
+    <div class="eyebrow"><span class="eyebrow-line"></span> ТВОЁ МЕСТО ДЛЯ ПЕРЕЗАГРУЗКИ</div>
+    <h1>Время<br>провести <em>вместе.</em></h1>
+    <p class="hero-text">Уютное пространство для игр, общения и отдыха. Выбирай занятие, собирай друзей — обо всём остальном позаботимся мы.</p>
+    <div class="hero-actions"><a class="button" href="{{ url_for('main.catalog') }}">Выбрать игру <span>↗</span></a><a class="text-link" href="{{ url_for('main.tariffs') }}">Посмотреть тарифы <span>→</span></a></div>
+    <div class="hero-meta"><div class="avatar-stack"><span>А</span><span>М</span><span>И</span></div><div><strong>Для встреч без повода</strong><small>Приходи один или большой компанией</small></div></div>
+  </div>
+  <div class="hero-art" aria-label="Иллюстрация уютного игрового пространства">
+    <div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div>
+    <div class="art-card art-card-back"><span>YOUR TIME</span><b>✳</b></div>
+    <div class="art-card art-card-main"><div class="art-window"><div class="window-sun"></div><div class="window-shelf"></div><div class="window-plant">♣</div></div><div class="art-couch"></div><div class="art-rug"></div><div class="art-controller">⌁</div><div class="art-sticker">ОТДОХНИ<br>НЕМНОГО</div></div>
+    <div class="floating-note note-top">☕ &nbsp; Кофе и уют</div><div class="floating-note note-bottom">🎮 &nbsp; Игры без границ</div>
+    <div class="art-caption">01 / ПРОСТРАНСТВО ДЛЯ ТЕБЯ</div>
+  </div>
+</section>
+
+<section class="ticker"><div>ИГРАЙ <span>✳</span> ОБЩАЙСЯ <span>✳</span> ОТДЫХАЙ <span>✳</span> ПОВТОРЯЙ <span>✳</span> ИГРАЙ <span>✳</span> ОБЩАЙСЯ <span>✳</span> ОТДЫХАЙ <span>✳</span></div></section>
+
+<section class="section wrap intro-section">
+  <div class="section-heading"><div><div class="eyebrow">ВСЁ ДЛЯ ХОРОШЕГО ВЕЧЕРА</div><h2>Твой план на<br><em>сегодня</em></h2></div><p>Не нужно ничего планировать заранее. Просто выбери, как хочешь провести время.</p></div>
+  <div class="feature-grid">
+    <a class="feature feature-large" href="{{ url_for('main.catalog') }}"><div class="feature-number">01 / ИГРЫ</div><div class="feature-emoji">🎲</div><div class="feature-bottom"><div><h3>Настольные игры</h3><p>От быстрых партий до больших стратегий</p></div><span class="round-arrow">↗</span></div></a>
+    <a class="feature feature-dark" href="{{ url_for('main.catalog') }}"><div class="feature-number">02 / КОНСОЛИ</div><div class="console-visual"><div class="console-screen"><span>PLAYER<br>ONE</span><b>✳</b></div><div class="console-pad">⌘</div></div><div class="feature-bottom"><div><h3>Игровые приставки</h3><p>Соревнуйся или играй в команде</p></div><span class="round-arrow">↗</span></div></a>
+    <a class="feature feature-third" href="{{ url_for('main.tariffs') }}"><div class="feature-number">03 / ВРЕМЯ</div><div class="clock-visual"><span>∞</span></div><div class="feature-bottom"><div><h3>Свободный формат</h3><p>Плати за время, а не за каждую игру</p></div><span class="round-arrow">↗</span></div></a>
+  </div>
+</section>
+
+<section class="booking-band"><div class="wrap booking-inner"><div><div class="eyebrow eyebrow-light">ТВОЁ МЕСТО УЖЕ ЖДЁТ</div><h2>Собирай своих.<br><em>Остальное — за нами.</em></h2></div><a class="button button-light" href="{{ url_for('main.register') }}">Забронировать место <span>↗</span></a></div></section>
+{% endblock %}

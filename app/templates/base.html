@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Антикафе — пространство для отдыха, игр и встреч.">
+  <title>{{ page_title }} · Пауза</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <div class="topline"><span class="topline-dot"></span> Пространство для отдыха, игр и встреч <span class="topline-right">Ежедневно · 10:00–23:00</span></div>
+  <header class="site-header">
+    <a class="brand" href="{{ url_for('main.index') }}" aria-label="Пауза — главная">
+      <span class="brand-mark">п.</span><span>пауза<span class="brand-period">.</span><small>АНТИКАФЕ</small></span>
+    </a>
+    <button class="menu-toggle" id="menuToggle" aria-label="Открыть меню" aria-expanded="false">☰</button>
+    <nav class="main-nav" id="mainNav">
+      <a class="{{ 'active' if request.endpoint == 'main.index' else '' }}" href="{{ url_for('main.index') }}">Главная</a>
+      <a class="{{ 'active' if request.endpoint == 'main.catalog' else '' }}" href="{{ url_for('main.catalog') }}">Игры и приставки</a>
+      <a class="{{ 'active' if request.endpoint == 'main.tariffs' else '' }}" href="{{ url_for('main.tariffs') }}">Тарифы</a>
+    </nav>
+    <div class="header-actions">
+      {% if session.get('user_id') %}
+        {% if session.get('user_role') in ('employee', 'admin') %}<a class="login-link" href="{{ url_for('main.staff') }}">Панель</a>{% endif %}
+        <form method="post" action="{{ url_for('main.logout') }}" style="display:inline;margin:0">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="login-link" type="submit" style="border:0;background:transparent;padding:0;cursor:pointer">Выйти</button>
+        </form>
+      {% else %}
+        <a class="login-link" href="{{ url_for('main.login') }}">Войти</a>
+      {% endif %}
+      {% if session.get("user_id") %}<a class="login-link" href="{{ url_for('main.account') }}">Личный кабинет</a>{% endif %}
+      <a class="button button-small" href="{{ url_for('main.booking') }}">Забронировать <span>↗</span></a>
+    </div>
+  </header>
+
+  <main>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}<div class="wrap flash-stack">{% for category, message in messages %}<div class="flash flash-{{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <div class="footer-main">
+      <a class="brand brand-light" href="{{ url_for('main.index') }}"><span class="brand-mark">п.</span><span>пауза<span class="brand-period">.</span><small>АНТИКАФЕ</small></span></a>
+      <p>Место, где можно выдохнуть,<br>встретиться и провести время вместе.</p>
+      <div class="footer-links"><a href="{{ url_for('main.catalog') }}">Каталог</a><a href="{{ url_for('main.tariffs') }}">Тарифы</a><a href="{{ url_for('main.login') }}">Личный кабинет</a></div>
+    </div>
+    <div class="footer-bottom"><span>© 2026 «Пауза» · Учебный проект</span><span>Информационная система антикафе</span></div>
+  </footer>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="{{ url_for('static', filename='js/site.js') }}"></script>
+</body>
+</html>

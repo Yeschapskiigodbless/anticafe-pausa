@@ -1,0 +1,137 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="wrap staff-page">
+  <div class="staff-top">
+    <div>
+      <div class="eyebrow"><span class="eyebrow-line"></span> РАБОЧЕЕ ПРОСТРАНСТВО</div>
+      <h1>{% if is_admin %}Панель <em>администратора.</em>{% else %}Панель <em>сотрудника.</em>{% endif %}</h1>
+      <p>Актуальные бронирования и состояние игровых ресурсов антикафе.</p>
+    </div>
+    <span class="demo-badge">ДАННЫЕ ИЗ БАЗЫ</span>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <span>Сейчас в антикафе</span>
+      <strong>{{ active_visits }}</strong>
+      <small>активных посещений по времени брони</small>
+    </div>
+    <div class="stat-card">
+      <span>Бронирования сегодня</span>
+      <strong>{{ today_bookings_count }}</strong>
+      <small>заявок на текущую дату</small>
+    </div>
+    <div class="stat-card">
+      <span>Ожидают подтверждения</span>
+      <strong>{{ pending_count }}</strong>
+      <small>заявок со статусом «ожидает»</small>
+    </div>
+    <div class="stat-card">
+      <span>Доступные ресурсы</span>
+      <strong>{{ available_resources_count }} / {{ total_resources_count }}</strong>
+      <small>по текущему статусу в базе</small>
+    </div>
+  </div>
+
+  <div class="staff-columns">
+    <section class="staff-box">
+      <div class="box-heading">
+        <div>
+          <span class="auth-step">РАСПИСАНИЕ</span>
+          <h2>Бронирования на сегодня</h2>
+        </div>
+        <span class="live-dot">● Актуально</span>
+      </div>
+
+      {% if today_bookings %}
+        {% for booking in today_bookings %}
+          <div class="visit-row">
+            <div>
+              <strong>Бронь #{{ booking.id }} · {{ booking.resource }}</strong>
+              <small>{{ booking.tariff }} · гостей: {{ booking.guests_count }}</small>
+              <small>{{ booking.status_label }}</small>
+              {% if booking.status == 'pending' %}
+                <div class="staff-booking-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+                  <form method="post" action="{{ url_for('main.staff_booking_action', booking_id=booking.id, action='confirm') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="mini-button" type="submit">Подтвердить</button>
+                  </form>
+                  <form method="post" action="{{ url_for('main.staff_booking_action', booking_id=booking.id, action='reject') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="mini-button" type="submit">Отклонить</button>
+                  </form>
+                </div>
+              {% elif booking.status == 'confirmed' %}
+                <div class="staff-booking-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+                  <form method="post" action="{{ url_for('main.staff_booking_action', booking_id=booking.id, action='complete') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="mini-button" type="submit">Завершить</button>
+                  </form>
+                  <form method="post" action="{{ url_for('main.staff_booking_action', booking_id=booking.id, action='cancel') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="mini-button" type="submit">Отменить</button>
+                  </form>
+                </div>
+              {% endif %}
+            </div>
+            <div class="visit-time">
+              <strong>{{ booking.start_time }}</strong>
+              <small>до {{ booking.end_time }}</small>
+            </div>
+          </div>
+        {% endfor %}
+      {% else %}
+        <p class="staff-empty">На сегодня бронирований нет.</p>
+      {% endif %}
+    </section>
+
+    <section class="staff-box">
+      <div class="box-heading">
+        <div>
+          <span class="auth-step">КОНТРОЛЬ ЗАЛА</span>
+          <h2>Ресурсы</h2>
+        </div>
+        <a class="text-link" href="{{ url_for('main.catalog') }}">Каталог →</a>
+      </div>
+
+      {% for resource in resources %}
+        <div class="resource-line">
+          <span class="resource-icon">{{ resource.symbol }}</span>
+          <div>
+            <strong>{{ resource.name }}</strong>
+            <small>{{ resource.kind }} · {{ resource.capacity }}</small>
+          </div>
+          <span class="status-pill {{ resource.status_class }}">{{ resource.status_label }}</span>
+          {% if resource.db_status == 'available' %}
+            <form method="post" action="{{ url_for('main.staff_resource_action', resource_id=resource.id, action='maintenance') }}" style="margin-left:8px">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="mini-button" type="submit">На обслуживание</button>
+            </form>
+          {% elif resource.db_status == 'maintenance' %}
+            <form method="post" action="{{ url_for('main.staff_resource_action', resource_id=resource.id, action='restore') }}" style="margin-left:8px">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="mini-button" type="submit">Вернуть в работу</button>
+            </form>
+          {% endif %}
+        </div>
+      {% else %}
+        <p class="staff-empty">Ресурсы пока не добавлены.</p>
+      {% endfor %}
+    </section>
+  </div>
+</section>
+
+
+<div style="margin-top:18px"><a class="text-link" href="{{ url_for('main.staff_history') }}">История всех бронирований →</a></div>
+
+{% if is_admin %}
+<div style="margin-top:12px"><a class="text-link" href="{{ url_for('main.staff_users') }}">Управление пользователями →</a></div>
+{% endif %}
+{% if is_admin %}
+<div style="margin-top:18px"><a class="text-link" href="{{ url_for('main.staff_tariffs') }}">Управление тарифами →</a></div>
+{% endif %}
+<!-- ADMIN_AUDIT_LINK_V1 -->
+{% if is_admin %}
+<div style="margin-top:18px"><a class="text-link" href="{{ url_for('main.staff_audit') }}">Журнал аудита — действия в системе →</a></div>
+{% endif %}
+{% endblock %}

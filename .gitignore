@@ -1,0 +1,45 @@
+.venv/
+__pycache__/
+*.py[cod]
+.env
+instance/
+*.db
+.pytest_cache/
+.coverage
+htmlcov/
+migrations/versions/*.pyc
+
+# Environment files
+.env.*
+!.env.example
+
+# Database backups and archives
+*.dump*
+*.bak
+*.backup
+*.zip
+*.sqlite
+*.sqlite3
+
+# Logs
+*.log
+
+# Temporary project backups
+backup_*/
+auth_templates_backup_*/
+
+# One-time maintenance and recovery scripts
+_fix_db.py
+audit_config.py
+backup_database.py
+restore_database.py
+inspect_final_backup.py
+enable_local_password_reset.py
+fix_*.py
+patch_*.py
+upgrade_*.py
+set_anticafe_role.py
+
+*.backup*
+
+*staged*

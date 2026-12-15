@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="page-hero wrap">
+  <div class="eyebrow"><span class="eyebrow-line"></span> ПОНЯТНО И ПРОЗРАЧНО</div>
+  <h1>Тарифы без<br><em>сюрпризов.</em></h1>
+  <p>Выбирай удобный формат отдыха. Время посещения учитывается отдельно от бронирования игровых ресурсов.</p>
+</section>
+
+<section class="wrap tariff-section">
+  <div class="tariff-grid">
+    {% for item in tariffs %}
+    <article class="tariff-card{% if item.code == 'evening' %} tariff-featured{% endif %}">
+      {% if item.code == 'evening' %}
+      <div class="popular-label">ЧАЩЕ ВЫБИРАЮТ</div>
+      {% endif %}
+
+      <div class="tariff-label">{{ "%02d"|format(loop.index) }} / ПАКЕТ ВРЕМЕНИ</div>
+      <div class="tariff-name">{{ item.name }}</div>
+
+      <div class="tariff-price">
+        {{ "{:,.0f}".format(item.price_rub).replace(",", " ") }}
+        <small>₽ / {% if item.duration_minutes %}{{ item.duration_minutes // 60 }} ч{% else %}по запросу{% endif %}</small>
+      </div>
+
+      <p>{{ tariff_descriptions.get(item.code, "Выбери подходящий формат отдыха в антикафе.") }}</p>
+
+      <ul>
+        <li>Доступ ко всей общей зоне</li>
+        <li>Чай, кофе и вода</li>
+        <li>Настольные игры</li>
+      </ul>
+
+      <a class="button{% if item.code != 'evening' %} button-outline{% endif %}"
+         href="{{ url_for('main.booking', tariff=item.code) }}">
+        Выбрать тариф <span>↗</span>
+      </a>
+    </article>
+    {% else %}
+    <p>Активных тарифов пока нет. Обратись к администратору.</p>
+    {% endfor %}
+  </div>
+
+  <div class="tariff-footnote">
+    Цены и условия приведены как демонстрационные данные учебного проекта.
+    Финальные правила тарификации настраиваются администратором.
+  </div>
+</section>
+{% endblock %}

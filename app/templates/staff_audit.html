@@ -1,0 +1,62 @@
+<!-- ADMIN_AUDIT_TEMPLATE_V1 -->
+{% extends 'base.html' %}
+{% block content %}
+<section class="wrap staff-page">
+  <div class="staff-top">
+    <div>
+      <div class="eyebrow"><span class="eyebrow-line"></span> БЕЗОПАСНОСТЬ И КОНТРОЛЬ</div>
+      <h1>Журнал <em>аудита.</em></h1>
+      <p>История значимых действий пользователей и сотрудников антикафе.</p>
+    </div>
+    <a class="button" href="{{ url_for('main.staff') }}">← Назад в панель</a>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <span>СОБЫТИЙ ПОКАЗАНО</span>
+      <strong>{{ displayed_count }}</strong>
+      <small>Последние записи журнала</small>
+    </div>
+    <div class="stat-card">
+      <span>ОГРАНИЧЕНИЕ ВЫВОДА</span>
+      <strong>200</strong>
+      <small>Записей за один просмотр</small>
+    </div>
+  </div>
+
+  <section class="staff-box" style="margin-top:22px">
+    <div class="box-heading">
+      <div>
+        <span class="auth-step">СОБЫТИЯ СИСТЕМЫ</span>
+        <h2>Последние действия</h2>
+      </div>
+    </div>
+
+    {% if audit_rows %}
+      {% for event in audit_rows %}
+        <article class="audit-event" style="padding:18px 0;border-bottom:1px solid var(--line, #e7e3dc)">
+          <div style="display:flex;gap:12px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap">
+            <div>
+              <span class="auth-step">СОБЫТИЕ #{{ event.id }}</span>
+              <h3 style="margin:6px 0">{{ event.action_label }}</h3>
+            </div>
+            <span class="status-pill status-pill-neutral">{{ event.created_at.strftime('%d.%m.%Y %H:%M:%S') if event.created_at else 'Дата не указана' }}</span>
+          </div>
+          <div style="display:flex;gap:10px 22px;flex-wrap:wrap;margin:10px 0">
+            <span><strong>Кто:</strong> {{ event.actor }}</span>
+            <span><strong>Объект:</strong> {{ event.entity }}{% if event.entity_id is not none %} №{{ event.entity_id }}{% endif %}</span>
+            <span><strong>Код:</strong> {{ event.action }}</span>
+          </div>
+          <details>
+            <summary style="cursor:pointer;font-weight:700">Подробности события</summary>
+            <pre style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px;padding:12px;border-radius:10px;background:var(--surface, #f5f3ef);font-size:13px">{{ event.details_text }}</pre>
+          </details>
+        </article>
+      {% endfor %}
+    {% else %}
+      <p class="staff-empty">Записей аудита пока нет.</p>
+    {% endif %}
+    <p class="form-demo-hint" style="margin-top:16px">Для удобства показаны последние 200 событий. Записи журнала не редактируются и не удаляются с этой страницы.</p>
+  </section>
+</section>
+{% endblock %}

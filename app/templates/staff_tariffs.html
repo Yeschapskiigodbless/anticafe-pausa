@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="wrap staff-page">
+  <div class="staff-top">
+    <div>
+      <div class="eyebrow"><span class="eyebrow-line"></span> АДМИНИСТРИРОВАНИЕ</div>
+      <h1>Управление <em>тарифами.</em></h1>
+      <p>Создание, изменение стоимости и включение тарифов для бронирования.</p>
+    </div>
+    <a class="text-link" href="{{ url_for('main.staff') }}">← Назад в панель</a>
+  </div>
+
+  <section class="staff-box" style="margin-bottom:20px">
+    <div class="box-heading"><div><span class="auth-step">НОВЫЙ ТАРИФ</span><h2>Добавить тариф</h2></div></div>
+    <form method="post" action="{{ url_for('main.staff_tariffs') }}" class="booking-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Код <input name="code" maxlength="30" placeholder="например, two_hours" pattern="[a-zA-Z0-9_-]+" required></label>
+      <label>Название <input name="name" maxlength="120" placeholder="Два часа" required></label>
+      <label>Цена, ₽ <input name="price_rub" type="number" min="0.01" max="1000000" step="0.01" required></label>
+      <label>Длительность, минут <input name="duration_minutes" type="number" min="1" max="1440" placeholder="120"></label>
+      <div style="align-self:end"><button class="button" type="submit">Создать тариф</button></div>
+    </form>
+    <small>Пустая длительность означает, что продолжительность не ограничена тарифом.</small>
+  </section>
+
+  <section class="staff-box">
+    <div class="box-heading"><div><span class="auth-step">КАТАЛОГ ТАРИФОВ</span><h2>Все тарифы ({{ tariffs|length }})</h2></div></div>
+    {% for tariff in tariffs %}
+      <div class="visit-row" style="align-items:center;gap:16px;flex-wrap:wrap">
+        <form method="post" action="{{ url_for('main.staff_tariff_save', tariff_id=tariff.id) }}" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;flex:1;min-width:260px">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label>Название <input name="name" value="{{ tariff.name }}" maxlength="120" required></label>
+          <label>Цена, ₽ <input name="price_rub" type="number" min="0.01" max="1000000" step="0.01" value="{{ tariff.price_rub }}" required></label>
+          <label>Минуты <input name="duration_minutes" type="number" min="1" max="1440" value="{{ tariff.duration_minutes if tariff.duration_minutes is not none else '' }}" placeholder="Без ограничения"></label>
+          <div style="align-self:end"><button class="mini-button" type="submit">Сохранить</button></div>
+          <div style="grid-column:1/-1"><strong>{{ tariff.code }}</strong> · {% if tariff.is_active %}<span class="status-pill available">Активен</span>{% else %}<span class="status-pill occupied">Отключён</span>{% endif %}</div>
+        </form>
+        <form method="post" action="{{ url_for('main.staff_tariff_toggle', tariff_id=tariff.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="mini-button" type="submit">{{ 'Отключить' if tariff.is_active else 'Включить' }}</button>
+        </form>
+      </div>
+    {% else %}
+      <p class="staff-empty">Тарифов пока нет.</p>
+    {% endfor %}
+  </section>
+</section>
+{% endblock %}

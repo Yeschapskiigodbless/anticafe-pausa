@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="wrap staff-page">
+  <div class="staff-top">
+    <div>
+      <div class="eyebrow"><span class="eyebrow-line"></span> АДМИНИСТРИРОВАНИЕ</div>
+      <h1>Управление <em>пользователями.</em></h1>
+      <p>Роли, состояние аккаунтов и доступ сотрудников к панели антикафе.</p>
+    </div>
+    <span class="demo-badge">ДАННЫЕ ИЗ БАЗЫ</span>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card"><span>Всего аккаунтов</span><strong>{{ users|length }}</strong><small>зарегистрированных пользователей</small></div>
+    <div class="stat-card"><span>Активные администраторы</span><strong>{{ active_admin_count }}</strong><small>доступ к управлению аккаунтами</small></div>
+    <div class="stat-card"><span>Активные сотрудники</span><strong>{{ employee_count }}</strong><small>доступ к панели сотрудника</small></div>
+  </div>
+
+  <section class="staff-box" style="margin-top:20px">
+    <div class="box-heading">
+      <div><span class="auth-step">АККАУНТЫ</span><h2>Пользователи</h2></div>
+      <a class="text-link" href="{{ url_for('main.staff') }}">← Назад в панель</a>
+    </div>
+    {% if users %}
+      <div style="display:grid;gap:12px">
+      {% for account in users %}
+        <div class="resource-line" style="align-items:flex-start;flex-wrap:wrap;gap:12px">
+          <div style="flex:1;min-width:190px">
+            <strong>{{ account.name }}</strong>
+            <small>{{ account.email }}</small>
+            <small>Регистрация: {{ account.created_at.strftime('%d.%m.%Y %H:%M') if account.created_at else '—' }}</small>
+          </div>
+          <div style="min-width:100px">
+            <span class="status-pill {{ 'available' if account.is_active else 'repair' }}">{{ 'Активен' if account.is_active else 'Заблокирован' }}</span>
+            <small style="display:block;margin-top:6px">Текущая роль: <strong>{{ account.role }}</strong></small>
+          </div>
+          {% if account.id != admin_user_id %}
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <form method="post" action="{{ url_for('main.staff_users') }}" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="set_role">
+                <input type="hidden" name="user_id" value="{{ account.id }}">
+                <select name="role" aria-label="Роль пользователя {{ account.email }}" style="padding:8px;border-radius:8px;border:1px solid #ccc">
+                  <option value="customer" {% if account.role == 'customer' %}selected{% endif %}>Клиент</option>
+                  <option value="employee" {% if account.role == 'employee' %}selected{% endif %}>Сотрудник</option>
+                  <option value="admin" {% if account.role == 'admin' %}selected{% endif %}>Администратор</option>
+                </select>
+                <button class="mini-button" type="submit">Сохранить роль</button>
+              </form>
+              <form method="post" action="{{ url_for('main.staff_users') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="user_id" value="{{ account.id }}">
+                {% if account.is_active %}
+                  <input type="hidden" name="action" value="deactivate">
+                  <button class="mini-button" type="submit">Заблокировать</button>
+                {% else %}
+                  <input type="hidden" name="action" value="activate">
+                  <button class="mini-button" type="submit">Разблокировать</button>
+                {% endif %}
+              </form>
+            </div>
+          {% else %}
+            <small>Текущий аккаунт администратора защищён от изменения здесь.</small>
+          {% endif %}
+        </div>
+      {% endfor %}
+      </div>
+    {% else %}
+      <p class="staff-empty">Пользователей пока нет.</p>
+    {% endif %}
+  </section>
+</section>
+{% endblock %}

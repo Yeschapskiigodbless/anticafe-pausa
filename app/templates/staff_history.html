@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="wrap staff-page">
+  <div class="staff-top">
+    <div>
+      <div class="eyebrow"><span class="eyebrow-line"></span> РАБОЧЕЕ ПРОСТРАНСТВО</div>
+      <h1>История <em>бронирований.</em></h1>
+      <p>Последние 100 заявок из базы данных. Записи не удаляются при завершении или отмене брони.</p>
+    </div>
+    <a class="text-link" href="{{ url_for('main.staff') }}">← Назад в панель</a>
+  </div>
+
+  <section class="staff-box">
+    {% if history_rows %}
+      {% for booking in history_rows %}
+        <div class="visit-row">
+          <div>
+            <strong>Бронь #{{ booking.id }} · {{ booking.resource }}</strong>
+            <small>{{ booking.tariff }} · гостей: {{ booking.guests_count }}</small>
+          </div>
+          <div class="visit-time">
+            <strong>{{ booking.starts_at.strftime('%d.%m.%Y %H:%M') }}</strong>
+            <small>до {{ booking.ends_at.strftime('%H:%M') }} · создана {{ booking.created_at.strftime('%d.%m.%Y %H:%M') }}</small>
+          </div>
+          <span class="status-pill">{{ booking.status_label }}</span>
+          {% if booking.status == 'pending' %}
+            <div class="staff-booking-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+              <form method="post" action="{{ url_for('main.staff_booking_action', booking_id=booking.id, action='confirm') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="mini-button" type="submit">Подтвердить</button>
+              </form>
+              <form method="post" action="{{ url_for('main.staff_booking_action', booking_id=booking.id, action='reject') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="mini-button" type="submit">Отклонить</button>
+              </form>
+            </div>
+          {% elif booking.status == 'confirmed' %}
+            <div class="staff-booking-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+              <form method="post" action="{{ url_for('main.staff_booking_action', booking_id=booking.id, action='complete') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="mini-button" type="submit">Завершить</button>
+              </form>
+              <form method="post" action="{{ url_for('main.staff_booking_action', booking_id=booking.id, action='cancel') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="mini-button" type="submit">Отменить</button>
+              </form>
+            </div>
+          {% endif %}
+        </div>
+      {% endfor %}
+    {% else %}
+      <p>Бронирований пока нет.</p>
+    {% endif %}
+  </section>
+</section>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="page-hero wrap booking-hero">
+  <div class="eyebrow"><span class="eyebrow-line"></span> ЗАПЛАНИРУЙ СВОЮ ПАУЗУ</div>
+  <h1>Бронируй<br><em>своё время.</em></h1>
+  <p>Выбери приставку или настольную игру, укажи дату и удобный интервал. Система проверит доступность ресурса и сохранит заявку в базе данных.</p>
+</section>
+<section class="wrap booking-layout">
+  <div class="booking-form-card">
+    <div class="auth-heading"><span class="auth-step">ЗАЯВКА НА БРОНИРОВАНИЕ</span><h2>Детали встречи</h2><p>Поля со звёздочкой обязательны.</p></div>
+    {% if errors %}<div class="form-errors" role="alert"><strong>Проверь данные:</strong><ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul></div>{% endif %}
+    {% if submitted %}<div class="booking-preview" role="status"><strong>{% if booking_saved %}Заявка сохранена!{% else %}Форма заполнена.{% endif %}</strong>{% if booking_id %}<p>Номер заявки: <b>#{{ booking_id }}</b></p>{% endif %}<p>{{ submitted.guest_name }} · {{ submitted.resource }}</p><p>{{ submitted.booking_date }} · {{ submitted.start_time }}–{{ submitted.end_time }} · {{ submitted.guests_count }} гостей</p><p>Тариф: {{ submitted.tariff }}</p><p class="preview-note">Статус: предварительная заявка. Сотрудник антикафе должен подтвердить бронирование. До подтверждения интервал считается занятым для защиты от двойного бронирования.</p></div>{% endif %}
+    <form method="post" action="{{ url_for('main.booking') }}" class="booking-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Игровой ресурс <span>*</span><select name="resource" required><option value="">Выбери ресурс</option>{% for item in resources %}<option value="{{ item.name }}" {% if selected_resource == item.name %}selected{% endif %}>{{ item.name }} — {{ item.kind }}</option>{% endfor %}</select></label>
+      <div class="booking-fields-two">
+        <label>Дата <span>*</span><input type="date" name="booking_date" min="{{ today }}" value="{{ request.form.get('booking_date', today) }}" required></label>
+        <label>Тариф <span>*</span><select name="tariff" required>{% for key, label in tariffs.items() %}<option value="{{ key }}" {% if selected_tariff == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+      </div>
+      <div class="booking-fields-two">
+        <label>Начало <span>*</span><select name="start_time" required><option value="">Выбери время</option>{% for hour in range(10, 23) %}{% for minute in ['00','30'] %}{% set t = '%02d:%s'|format(hour, minute) %}<option value="{{ t }}" {% if request.form.get('start_time') == t %}selected{% endif %}>{{ t }}</option>{% endfor %}{% endfor %}</select></label>
+        <label>Окончание <span>*</span><select name="end_time" required><option value="">Выбери время</option>{% for hour in range(10, 24) %}{% for minute in ['00','30'] %}{% set t = '%02d:%s'|format(hour, minute) %}{% if t <= '23:00' %}<option value="{{ t }}" {% if request.form.get('end_time') == t %}selected{% endif %}>{{ t }}</option>{% endif %}{% endfor %}{% endfor %}</select></label>
+      </div>
+      <div class="booking-fields-two">
+        <label>Имя <span>*</span><input type="text" name="guest_name" maxlength="80" value="{{ request.form.get('guest_name', '') }}" placeholder="Как к тебе обращаться" autocomplete="name" required></label>
+        <label>Количество гостей <span>*</span><input type="number" name="guests_count" min="1" max="20" value="{{ request.form.get('guests_count', '2') }}" required></label>
+      </div>
+      <label>Комментарий <span class="optional">необязательно</span><textarea name="note" maxlength="500" rows="3" placeholder="Например, хотим приставку с двумя контроллерами">{{ request.form.get('note', '') }}</textarea></label>
+      <button class="button button-full" type="submit">Отправить заявку <span>↗</span></button>
+      <p class="form-demo-hint">Не вводи платёжные данные или документы. Имя и комментарий шифруются перед сохранением. Заявка получает статус «ожидает подтверждения».</p>
+    </form>
+  </div>
+  <aside class="booking-aside">
+    <div class="booking-aside-mark">✳</div>
+    <span class="auth-step">ПЕРЕД БРОНИРОВАНИЕМ</span>
+    <h2>Всё просто.</h2>
+    <div class="booking-rule"><b>01</b><div><strong>Выбери ресурс</strong><p>PS5, Xbox или настольную игру.</p></div></div>
+    <div class="booking-rule"><b>02</b><div><strong>Укажи интервал</strong><p>Антикафе открыто ежедневно с 10:00 до 23:00.</p></div></div>
+    <div class="booking-rule"><b>03</b><div><strong>Оплати посещение на месте</strong><p>Время пребывания и аренда игрового ресурса учитываются отдельно.</p></div></div>
+    <a class="text-link" href="{{ url_for('main.tariffs') }}">Посмотреть тарифы <span>→</span></a>
+  </aside>
+</section>
+{% endblock %}
