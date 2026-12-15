@@ -87,3 +87,10 @@ class User(db.Model):
         default=lambda: datetime.now(timezone.utc),
     )
 
+
+
+class AuthRateLimit(db.Model):
+    __tablename__ = 'auth_rate_limits'
+    key = db.Column(db.String(64), primary_key=True)
+    bucket = db.Column(db.BigInteger, nullable=False, index=True)
+    attempts = db.Column(db.Integer, nullable=False)

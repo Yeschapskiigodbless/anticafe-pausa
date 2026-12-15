@@ -2,7 +2,7 @@ import os
 from pathlib import Path
 
 from dotenv import load_dotenv
-from flask import Flask
+from flask import Flask, request
 from flask_wtf.csrf import CSRFProtect
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -26,6 +26,7 @@ def create_app(config_overrides: dict | None = None) -> Flask:
         SESSION_COOKIE_SECURE=os.getenv("SESSION_COOKIE_SECURE", "false").lower() == "true",
         WTF_CSRF_TIME_LIMIT=3600,
         MAX_CONTENT_LENGTH=1 * 1024 * 1024,
+        AUTH_RATE_LIMITS={"login": (30, 5), "reset": (10, 3)},
     )
 
     # Test overrides must be applied BEFORE SQLAlchemy initialization.
@@ -48,4 +49,13 @@ def create_app(config_overrides: dict | None = None) -> Flask:
     from app.routes import bp
 
     app.register_blueprint(bp)
+    @app.after_request
+    def security_headers(response):
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "no-referrer")
+        if request.endpoint in {"main.login", "main.forgot_password", "main.reset_password", "main.account"}:
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
     return app

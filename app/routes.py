@@ -16,6 +16,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from app.extensions import db
+from app.auth_limits import limit_auth
 from app.models import AuditLog, Booking, Resource, Tariff, User
 from app.security import EncryptionConfigurationError, encrypt_text
 
@@ -204,6 +205,9 @@ def tariffs():
 def login():
     if request.method == "POST":
         email = request.form.get("email", "").strip().lower()
+        limited = limit_auth("login", email, "login.html", "Вход")
+        if limited is not None:
+            return limited
         password = request.form.get("password", "")
         user = db.session.execute(
             select(User).where(User.email == email)
@@ -498,6 +502,9 @@ def booking():
 def forgot_password():
     if request.method == "POST":
         email = request.form.get("email", "").strip().lower()
+        limited = limit_auth("reset", email, "forgot_password.html", "Восстановление пароля")
+        if limited is not None:
+            return limited
         if email and len(email) <= 254:
             user = db.session.execute(
                 select(User).where(func.lower(User.email) == email)
